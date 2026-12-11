@@ -15,6 +15,7 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
   const map = shallowRef<maplibregl.Map>()
   const ready = shallowRef(false)
   let marker: maplibregl.Marker | undefined
+  let nav: maplibregl.NavigationControl | undefined
 
   function placeMarker() {
     if (!map.value) return
@@ -80,7 +81,14 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
       attributionControl: { compact: true },
     })
     map.value = m
-    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
+    // The panel sits on the end side on desktop, so keep the controls on the opposite corner.
+    const placeNav = () => {
+      if (nav) m.removeControl(nav)
+      nav = new maplibregl.NavigationControl({ visualizePitch: true })
+      m.addControl(nav, store.lang === 'ar' ? 'top-left' : 'top-right')
+    }
+    placeNav()
+    watch(() => store.lang, placeNav)
     m.on('load', () => {
       enhanceBuildings(m)
       placeMarker()
