@@ -123,4 +123,35 @@ Panel con 4 pestañas: **Lugar · Sol · Análisis · Herramientas**.
 
 **Cómo probar**: http://127.0.0.1:5173/?lat=41.3917&lon=2.1649&z=17.5&date=2026-06-21&time=13:00 → pestaña Análisis → tocar el mapa.
 
-## Siguiente: Fase 4 (idiomas, pulido, publicación)
+## Servidor del puerto 4000 (identificado, no tocado)
+
+PID 23836: `node …\sun-map-explorer\node_modules\vite\bin\vite.js --port=4000`, padre `cmd /c vite --port=4000` (PID 13724), arrancado 10-12-2026 23:14. Es el Vite de **esta** carpeta (`node_modules` de este repo) y sirve el código actual de la rama `feature/sun-map-demo` (comprobado pidiendo `useAnalysis.ts` y `useShadows.ts`, que solo existen aquí). No lo detuve; lo usé para las pruebas. Mi propio `vite` en el 5173 falla por el bloqueo de Vite ("another dev process"), así que **la URL de prueba es http://localhost:4000/**.
+
+## Fase 4: idiomas, pulido y publicación — código completo; probado en Chrome headless; falta tu prueba de humo
+
+**Hecho**
+
+- **Vuelos largos**: destino a más de 200 km → `jumpTo`; si no, `flyTo` con `maxDuration` 3000 ms (`src/lib/distance.ts`, test de `haversine`).
+- **Vista cenital**: parámetro `pitch` en la URL (0–85, se restaura y se actualiza) y botón en el panel (en móvil, etiqueta corta "Cenital"/"3D", con `aria-label` completo). Los vuelos conservan la inclinación elegida.
+- **Carga inicial**: cascarón estático en `index.html` (pinta enseguida) + capa "Cargando el mapa…" hasta el primer `idle`.
+- **Acerca de** (`<dialog>` nativo, ES/EN/AR): cómo se calculan sol y sombras, horas de sol por rayo, límites (alturas OSM, sin árboles/toldos, terreno plano, zona cargada), créditos (OSM/ODbL, OpenFreeMap, Photon, librerías) y la nota de Mapbox GL JS v3.
+- **i18n**: test que exige las mismas claves y los mismos `{placeholders}` en es/en/ar (42 tests en total). RTL revisado en móvil y escritorio (controles a la izquierda, panel a la derecha, diálogo bien).
+- **Mobile-first**: pestañas y botones ≥ 44 px (comprobado por script: ningún `button/input/select` visible por debajo, salvo casillas), panel plegable, máximo 60 vh. Contraste: azul #0b5cad sobre blanco, avisos en marrón oscuro sobre crema (nada amarillo sobre claro).
+- **README** (inglés), **ATTRIBUTIONS.md**, MIT (`LICENSE` ya copiado). `vite preview` ahora respeta la base `/sun-map-explorer/` (antes servía HTML en vez de los assets).
+- **Rendimiento de arranque**: MapLibre se carga bajo demanda (bundle principal 1,4 MB → 323 KB; MapLibre 1,1 MB en su propio chunk), precarga del estilo, sin MSAA en pantallas ≥ 1,5 DPR o táctiles, `validateStyle: false`.
+
+**Un error mío en el camino**: al cargar MapLibre de forma diferida, su CSS (`.maplibregl-map { position: relative }`) llegaba después del mío y la capa del mapa quedaba de 300 px de alto (en blanco). Corregido con selector `.map.maplibregl-map`. Las medidas de Lighthouse hechas antes de ese arreglo estaban sobre un mapa de 300 px y las repetí.
+
+**Criterios — cómo los verifiqué**
+
+1. _Vuelos largos (< ~5 s en mi PC)_: salto desde Barcelona a otro continente hasta que la capa de sombras es visible, medido con Chrome headless en el servidor de desarrollo: Dubái 3,2 s, Nueva York 3,0 s, Santiago 2,0 s (antes 7–17 s). `moveend` ocurre al instante; el tiempo es de carga de teselas (`idle` 1,8 s) + cálculo. Ayudó además calcular en cuanto cargan las teselas de edificios (evento `sourcedata`) sin esperar a `idle`. Primera visita a una región en frío puede tardar más (en una medición previa, Dubái 7,8 s antes de esa mejora).
+2. _Vista cenital_: botón → `pitch=0` en la URL y el botón pasa a "Vista 3D"; de vuelta → 58; abrir `?pitch=30` restaura 30°.
+3. _Indicador de carga_: a los 0,7 s de `domcontentloaded` el cascarón/capa ya está visible y desaparece cuando el mapa está listo.
+4. _Móvil 390 × 844, DPR 2, táctil, CPU ×4_ (CDP) y `hardwareConcurrency` = 4: mapa listo en ~6–8 s; cada hora nueva del deslizador (1200 edificios) muestra sus sombras a los **0,7–0,8 s** (cálculo en worker 0,4–0,6 s); tareas largas del hilo principal durante el deslizador de 60–126 ms; consola sin errores. Con 8 núcleos y 2500 edificios (mismo ×4): 0,6–0,7 s en la medición previa al arreglo del CSS. **Decisión sobre el tope**: no hizo falta bajarlo más; mantengo **1200 edificios con ≤ 4 núcleos** (≈ la mitad de trabajo que 2500 para obtener casi lo mismo en pantalla) y 2500 en el resto. Limitación: no sé si el ×4 de CDP frena también al worker; no es un teléfono real.
+5. _Lighthouse (Chrome headless, WebGL por software, build de producción)_: **móvil: Performance 54, Accessibility 100, Best Practices 100**; escritorio: Performance 79, Accessibility 100, Best Practices 100; consola sin errores. **El objetivo Performance ≥ 80 en móvil NO se cumple en este entorno.** El TBT (~1,9 s) lo domina la primera compilación de shaders/primer fotograma de MapLibre (`_setupPainter`), que no depende de los píxeles (probé bajar el pixelRatio a 1: sin efecto) ni se puede trocear. Un portátil con GPU real puede dar mejor número; mide con DevTools → Lighthouse → Mobile y dime el resultado.
+
+**Pendiente / para decidir**
+
+- Performance móvil ≥ 80: si importa para el portafolio, las opciones reales son una portada estática (imagen del mapa) que cargue el mapa interactivo al primer toque, o aligerar el estilo (menos capas). Lo dejé en el backlog; no lo implementé sin tu aprobación.
+- Capturas del README, enlace a la demo, `gh repo create`, push y GitHub Pages: esperan tu autorización explícita.
+- "Desde mi ubicación" sigue sin probarse en un teléfono real.
