@@ -70,6 +70,12 @@ describe('computeShadows', () => {
     const b = bbox(computeShadows([square(10)], { azimuth: 180, altitude: 0.5 }, origin))
     expect(b.maxY).toBeCloseTo(10 + 100, 0)
   })
+  it('clips the result to the given box', () => {
+    const clip: [number, number, number, number] = [-5 * M, -5 * M, 15 * M, 12 * M]
+    const b = bbox(computeShadows([square(10)], { azimuth: 180, altitude: 45 }, origin, clip))
+    expect(b.maxY).toBeCloseTo(12, 1)
+    expect(b.minX).toBeCloseTo(0, 1)
+  })
   it('returns nothing at night and merges overlapping shadows', () => {
     expect(computeShadows([square(10)], { azimuth: 180, altitude: -5 }, origin)).toEqual([])
     const two = computeShadows([square(10), square(10)], { azimuth: 180, altitude: 45 }, origin)

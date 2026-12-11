@@ -3,6 +3,8 @@ import { onBeforeUnmount, ref, shallowRef, watch, type Ref, type ShallowRef } fr
 import type { BuildingInput } from '../lib/shadows'
 import { useAppStore } from '../stores/app'
 import type { ShadowRequest, ShadowResponse } from '../workers/shadow.worker'
+import { sunPosition } from '../lib/sun'
+import { zonedToInstant, zoneFor } from '../lib/tz'
 import { useSunInfo } from './useSunInfo'
 
 export type ShadowStatus = 'idle' | 'computing' | 'ready' | 'night' | 'lowzoom' | 'error'
@@ -17,19 +19,33 @@ const CACHE_MAX = 300
 
 const empty = { type: 'FeatureCollection', features: [] } as const
 
+type Bounds = [number, number, number, number]
+interface Scene {
+  buildings: BuildingInput[]
+  origin: { lat: number; lon: number }
+  /** Padded view box the buildings were collected from; shadows are clipped to it. */
+  bounds: Bounds
+  key: string
+}
+
+const inside = (b: Bounds, lat: number, lon: number) =>
+  lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]
+
 export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolean>) {
   const store = useAppStore()
   const { sun } = useSunInfo()
   const status = ref<ShadowStatus>('idle')
   const stats = shallowRef({ buildings: 0, ms: 0, cached: false })
+  /** Geometry currently drawn (lng/lat MultiPolygon coordinates), for analyses such as nearest shadow. */
+  const shadowGeometry = shallowRef<number[][][][]>([])
 
   let worker: Worker | undefined
   let busy = false
   let pending: ShadowRequest | null = null
-  let sceneKey = ''
   let lastDrawn = ''
-  let scene: { buildings: BuildingInput[]; origin: { lat: number; lon: number } } | undefined
-  const cache = new globalThis.Map<string, number[][][][]>()
+  let scene: Scene | undefined
+  const cache = new globalThis.Map<string, { coordinates: number[][][][]; ms: number }>()
+  const waiters = new globalThis.Map<string, (() => void)[]>()
 
   function ensureLayer(m: MlMap) {
     if (m.getSource(SOURCE)) return
@@ -46,6 +62,25 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
   }
 
   function draw(coordinates: number[][][][]) {
+    shadowGeometry.value = coordinates
+    if (import.meta.env.DEV) {
+      // Debug hook for the headless smoke tests: what was drawn, for which time, and where.
+      const pts = coordinates.flat(2)
+      ;(window as unknown as { __drawn: unknown }).__drawn = {
+        time: store.time,
+        date: store.date,
+        n: coordinates.length,
+        bbox: pts.length
+          ? [
+              Math.min(...pts.map((p) => p[0]!)),
+              Math.min(...pts.map((p) => p[1]!)),
+              Math.max(...pts.map((p) => p[0]!)),
+              Math.max(...pts.map((p) => p[1]!)),
+            ]
+          : null,
+        at: performance.now(),
+      }
+    }
     const src = map.value?.getSource(SOURCE) as GeoJSONSource | undefined
     src?.setData(
       coordinates.length
@@ -59,22 +94,32 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     )
   }
 
+  const keyFor = (date: string, time: string) =>
+    `${scene?.key ?? ''}|${store.lat.toFixed(4)},${store.lon.toFixed(4)}|${date}|${time}`
+  const currentKey = () => keyFor(store.date, store.time)
+
+  function sunFor(date: string, time: string) {
+    const tz = zoneFor(store.lat, store.lon)
+    return sunPosition(store.lat, store.lon, zonedToInstant(date, time, tz))
+  }
+
   /** Reads loaded building tiles (deduplicated, tile-cut pieces kept) around the view. */
   function refreshScene() {
     const m = map.value
     if (!m || !ready.value) return
     if (m.getZoom() < MIN_ZOOM) {
       scene = undefined
-      sceneKey = ''
+      update()
       return
     }
-    const b = m.getBounds()
-    const [w, s, e, n] = [
-      b.getWest() - PAD_DEG,
-      b.getSouth() - PAD_DEG,
-      b.getEast() + PAD_DEG,
-      b.getNorth() + PAD_DEG,
+    const vb = m.getBounds()
+    const bounds: Bounds = [
+      vb.getWest() - PAD_DEG,
+      vb.getSouth() - PAD_DEG,
+      vb.getEast() + PAD_DEG,
+      vb.getNorth() + PAD_DEG,
     ]
+    const [w, s, e, n] = bounds
     const c = m.getCenter()
     const feats = m.querySourceFeatures('openmaptiles', {
       sourceLayer: 'building',
@@ -110,9 +155,20 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     }
     found.sort((a, z) => a.d - z.d)
     const buildings = found.slice(0, MAX_BUILDINGS).map((x) => x.b)
-    scene = { buildings, origin: { lat: c.lat, lon: c.lng } }
-    sceneKey = `${c.lat.toFixed(3)},${c.lng.toFixed(3)}|${buildings.length}`
+    scene = {
+      buildings,
+      origin: { lat: c.lat, lon: c.lng },
+      bounds,
+      key: `${c.lat.toFixed(3)},${c.lng.toFixed(3)}|${buildings.length}`,
+    }
     update()
+  }
+
+  function resolveWaiters(id?: string) {
+    for (const k of id ? [id] : [...waiters.keys()]) {
+      waiters.get(k)?.forEach((r) => r())
+      waiters.delete(k)
+    }
   }
 
   function send(req: ShadowRequest) {
@@ -125,23 +181,28 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
         worker?.terminate()
         worker = undefined
         busy = false
+        pending = null
         status.value = 'error'
+        resolveWaiters()
       }
       worker.onmessage = (e: MessageEvent<ShadowResponse>) => {
         const { id, coordinates, ms } = e.data
-        cache.set(id, coordinates)
+        cache.set(id, { coordinates, ms })
         if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!)
         busy = false
-        if (id === currentKey()) {
+        // Results for another place/scene/time are cached but never drawn.
+        if (scene && id === currentKey()) {
           lastDrawn = id
           draw(coordinates)
           status.value = 'ready'
-          stats.value = { buildings: scene?.buildings.length ?? 0, ms, cached: false }
+          stats.value = { buildings: scene.buildings.length, ms, cached: false }
         }
+        resolveWaiters(id)
         if (pending) {
           const next = pending
           pending = null
           if (!cache.has(next.id)) send(next)
+          else resolveWaiters(next.id)
         }
       }
     }
@@ -149,46 +210,83 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     worker.postMessage(req)
   }
 
-  const currentKey = () =>
-    `${sceneKey}|${store.lat.toFixed(4)},${store.lon.toFixed(4)}|${store.date}|${store.time}`
+  function enqueue(req: ShadowRequest) {
+    // Latest request wins: while the worker is busy only the newest pending one is kept.
+    if (busy) {
+      if (pending && pending.id !== req.id) resolveWaiters(pending.id)
+      pending = req
+    } else send(req)
+  }
+
+  function requestFor(
+    date: string,
+    time: string,
+    sunPos: ReturnType<typeof sunFor>,
+  ): ShadowRequest {
+    return {
+      id: keyFor(date, time),
+      buildings: scene!.buildings,
+      sun: sunPos,
+      origin: scene!.origin,
+      clip: scene!.bounds,
+    }
+  }
 
   function update() {
     const m = map.value
     if (!m || !ready.value) return
     ensureLayer(m)
-    if (m.getZoom() < MIN_ZOOM || !scene) {
+    // A scene only belongs to the place it was collected for; drop it if the place moved away.
+    if (scene && !inside(scene.bounds, store.lat, store.lon)) scene = undefined
+    if (m.getZoom() < MIN_ZOOM) {
       status.value = 'lowzoom'
+      lastDrawn = ''
+      draw([])
+      return
+    }
+    if (!scene) {
+      // Waiting for the map to settle (idle) so the new place's building tiles are loaded.
+      status.value = 'computing'
+      lastDrawn = ''
       draw([])
       return
     }
     if (sun.value.altitude <= 0) {
       status.value = 'night'
+      lastDrawn = ''
       draw([])
       return
     }
     const key = currentKey()
     const hit = cache.get(key)
     if (hit) {
-      if (lastDrawn === key) {
-        status.value = 'ready'
-        return
-      }
-      lastDrawn = key
-      draw(hit)
       status.value = 'ready'
-      stats.value = { buildings: scene.buildings.length, ms: 0, cached: true }
+      if (lastDrawn !== key) {
+        lastDrawn = key
+        draw(hit.coordinates)
+        stats.value = { buildings: scene.buildings.length, ms: hit.ms, cached: true }
+      }
       return
     }
     status.value = 'computing'
-    const req: ShadowRequest = {
-      id: key,
-      buildings: scene.buildings,
-      sun: sun.value,
-      origin: scene.origin,
-    }
-    // Latest request wins: while the worker is busy only the newest pending one is kept.
-    if (busy) pending = req
-    else send(req)
+    enqueue(requestFor(store.date, store.time, sun.value))
+  }
+
+  /**
+   * Resolves once shadows for (date, time) are in the cache (computing them if needed) without
+   * drawing them. Used by "play": show a time only when its shadows are ready.
+   */
+  function ensure(date: string, time: string): Promise<void> {
+    const m = map.value
+    if (!m || !ready.value || !scene || m.getZoom() < MIN_ZOOM) return Promise.resolve()
+    const sunPos = sunFor(date, time)
+    if (sunPos.altitude <= 0) return Promise.resolve()
+    const key = keyFor(date, time)
+    if (cache.has(key)) return Promise.resolve()
+    return new Promise<void>((resolve) => {
+      waiters.set(key, [...(waiters.get(key) ?? []), resolve])
+      enqueue(requestFor(date, time, sunPos))
+    })
   }
 
   function applyLight(m: MlMap) {
@@ -221,7 +319,7 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
 
   onBeforeUnmount(() => worker?.terminate())
 
-  return { status, stats }
+  return { status, stats, ensure, shadowGeometry, getScene: () => scene }
 }
 
 function polygonsOf(f: { geometry: { type: string; coordinates?: unknown } }): number[][][][] {

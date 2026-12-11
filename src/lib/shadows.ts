@@ -103,6 +103,8 @@ export function computeShadows(
   buildings: BuildingInput[],
   sun: SunPos,
   origin: { lat: number; lon: number },
+  /** Optional [west, south, east, north] box (lng/lat) the result is clipped to. */
+  clip?: [number, number, number, number],
 ): MultiPolygon {
   if (sun.altitude <= 0) return []
   const kx = M_PER_DEG * Math.cos(origin.lat * RAD)
@@ -118,7 +120,24 @@ export function computeShadows(
     )
     parts.push(buildingShadow(rings, b.height, b.minHeight, dirX, dirY, sun.altitude))
   }
-  const merged = unionChunked(parts)
+  let merged = unionChunked(parts)
+  if (clip && merged.length) {
+    const [w, so, e, n] = clip
+    const box: Polygon = [
+      [
+        [(w - origin.lon) * kx, (so - origin.lat) * ky],
+        [(e - origin.lon) * kx, (so - origin.lat) * ky],
+        [(e - origin.lon) * kx, (n - origin.lat) * ky],
+        [(w - origin.lon) * kx, (n - origin.lat) * ky],
+        [(w - origin.lon) * kx, (so - origin.lat) * ky],
+      ],
+    ]
+    try {
+      merged = polygonClipping.intersection(merged, box)
+    } catch {
+      // keep the unclipped result
+    }
+  }
   return merged.map((poly) =>
     poly.map((ring) =>
       ring.map(([x, y]) => [r7(origin.lon + x / kx), r7(origin.lat + y / ky)] as Pair),

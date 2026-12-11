@@ -6,6 +6,7 @@ export interface ShadowRequest {
   buildings: BuildingInput[]
   sun: SunPos
   origin: { lat: number; lon: number }
+  clip?: [number, number, number, number]
 }
 export interface ShadowResponse {
   id: string
@@ -14,9 +15,9 @@ export interface ShadowResponse {
 }
 
 self.onmessage = (e: MessageEvent<ShadowRequest>) => {
-  const { id, buildings, sun, origin } = e.data
+  const { id, buildings, sun, origin, clip } = e.data
   const t0 = performance.now()
-  const coordinates = computeShadows(buildings, sun, origin)
+  const coordinates = computeShadows(buildings, sun, origin, clip)
   self.postMessage({
     id,
     coordinates,
