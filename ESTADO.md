@@ -76,4 +76,51 @@
 - Midtown: abrir `?lat=40.758&lon=-73.9855&z=17&date=2026-06-21&time=09:00`, inclinar a 0° con la brújula y mover el deslizador 9:00 → 17:00.
 - Polo norte (`?lat=78.22&lon=15.63&date=2026-12-21`): aviso de noche.
 
-## Siguiente: Fase 3 (análisis)
+### Correcciones de la Fase 2 tras tu prueba (hechas)
+
+1. **Reproducir**: ahora la reproducción la dirige el worker. Antes de mostrar la hora siguiente se calculan (o se leen de la caché) sus sombras (`ensure()` en `useShadows`); solo entonces cambian a la vez el deslizador, la luz y la capa. Intervalo mínimo entre fotogramas: 300 ms; el cálculo del siguiente se solapa con el tiempo en pantalla del actual. Elegí esto en vez de precalcular el día entero para no gastar CPU en horas que quizá no se vean.
+2. **Cambio de lugar**: la escena de edificios queda atada al lugar elegido; si el lugar nuevo cae fuera de ella se descarta y el panel dice "Calculando sombras…" hasta que el mapa queda quieto (`idle`) con los teselados nuevos. Los resultados de otro lugar/escena/hora nunca se dibujan. Además las sombras se recortan al área de la escena (vista + 330 m), así que el bbox de la capa siempre cae dentro de la zona cargada.
+
+**Cómo lo verifiqué (Chrome real, render por software):**
+
+- _Reproducir_: 40 s de reproducción en Barcelona, 21-jun, muestreando cada 30 ms la hora del panel contra la hora de la última capa dibujada: 31 fotogramas distintos (13:00→18:00), **0 discrepancias**, intervalo mínimo entre fotogramas 1,1 s (el cálculo manda; con caché sería 300 ms). 3 pasos mantuvieron el mismo bbox porque el recorte al área los iguala; la geometría sí cambia.
+- _Cambio de lugar_: Barcelona → clic en "Santiago (Sanhattan)": textos de estado = "Calculando sombras…" → "Sombras de 2251 edificios"; **no** aparece nunca 2500 ni cifras de Barcelona. Única capa dibujada: bbox `-70.6203,-33.4233,-70.5924,-33.3997` (Santiago, no Barcelona) y dentro de la vista + margen.
+- Un hallazgo propio durante la prueba: al desplazarse más de ~600 m del lugar elegido la capa desaparecía (la escena se invalidaba por no contener el lugar). Corregido: solo se invalida al **elegir** un lugar nuevo, no al desplazarse.
+
+## Fase 3: análisis para clientes — código completo; prueba en Chrome headless OK, falta tu prueba de humo
+
+Panel con 4 pestañas: **Lugar · Sol · Análisis · Herramientas**.
+
+**Hecho**
+
+- **Horas de sol en un punto** (worker `analysis.worker.ts`): tocar el mapa → muestras cada 15 min entre amanecer y atardecer (a mitad de cada tramo), total "6 h 30 min de sol directo el 21 de junio" y barra del día con tramos sol/sombra (con textos y rayado, no solo color). Se calcula con un modelo de **rayo hacia el sol** (`src/lib/sunHours.ts`) en vez de unir 48 mapas de sombras; hay tests que lo comparan con los polígonos de `computeShadows` (<0,5 % de discrepancia en 3 posiciones del sol). Si el punto está dentro de un edificio se calcula a la altura de su azotea (una terraza en azotea no la sombrea su propio edificio).
+- **Mapa de horas de sol**: cuadrícula de 10 m, lado editable (máx. 300 m; aviso si se pasa), centrada en el punto tocado o en el centro del mapa, escala azul→amarillo con leyenda. 900 celdas (300 × 300 m) en ~1,4 s (Barcelona, 21-jun) gracias a descartar edificios que no pueden alcanzar la cuadrícula.
+- **Sombra más cercana**: desde el punto tocado o desde la ubicación del teléfono (Geolocation con permiso; si se deniega, aviso claro). Línea punteada + marcador y distancia ("a 8,6 m"); si ya estás en sombra lo dice. Se recalcula al cambiar la hora. Ignora bordes que son solo el límite del área calculada.
+- **Medición**: distancia (varios tramos) y área (polígono), m/km y m²/ha, deshacer y limpiar; al salir de la pestaña vuelve el modo "tocar para analizar".
+- **Importar GeoJSON**: arrastrar y soltar sobre la ventana o elegir archivo (móvil). Acepta FeatureCollection / Feature / geometría suelta / GeometryCollection; estilo automático (polígonos verde azulado, líneas violeta, puntos magenta), encuadre del mapa, mostrar/ocultar y quitar. Límite 15 MB. Todo local; errores claros (JSON inválido, no es GeoJSON, vacío).
+- 37 tests en total (ray vs. polígonos, grilla vs. punto a punto, tz, sol, sombras, nearest, medición, GeoJSON).
+
+**Criterios de la fase — cómo los verifiqué (Chrome headless, Barcelona, 21-jun)**
+
+- _Horas de sol + barra_: tres toques en el Eixample dieron 6 h 30 min, 8 h 15 min y otro tramo con su barra; el formato "N h M min de sol directo el 21 de junio" funciona. **Ojo:** no probé una "terraza" concreta; los puntos eran calles/patios elegidos por coordenadas. Revisa con un punto real tuyo.
+- _Medición_: cuadrado de 113 × 113 m (la manzana del Eixample de Cerdà, con calles) clicado en el mapa → **12.818 m² (1,28 ha)**, perímetro 452,9 m. Es la medida de una manzana teórica, no de una manzana concreta de OSM; coincide con lo esperado (≈1,2–1,3 ha). Distancia de 2 tramos de 100 m → **200 m** en total (en la primera pasada el primer clic cayó debajo del panel y solo contó 1 tramo, 100,2 m: fallo de mi script, no de la herramienta; repetido con puntos libres da 200 m).
+- _Sombra más cercana_: desde un punto tocado: "Sombra más cercana a 8,6 m (a las 13:00)"; desde la ubicación simulada (`setGeolocation`): "Ya estás en la sombra".
+- _Importar_: archivo con polígono + línea + punto → "3 elementos (polígonos, líneas, puntos)", las 4 capas existen, el interruptor las oculta (`visibility: none`), archivo inválido → "El archivo no parece GeoJSON". Consola sin errores.
+
+**Hallazgos / decisiones**
+
+- `@turf/turf` completo se sustituyó por los módulos sueltos (`area`, `length`, `bbox`, `nearest-point-on-line`, `boolean-point-in-polygon`, `helpers`) para no engordar el bundle.
+- Los objetos reactivos de Vue no se pueden enviar a un worker (`DataCloneError`): se envían copias planas.
+- `vitest` falla con "Cannot read properties of undefined (reading 'config')" si se ejecuta justo mientras el servidor de desarrollo re-optimiza dependencias (tras `npm i`); repetirlo unos segundos después funciona. No es un fallo del código.
+- VS Code generó `.github/modernize/` (auto-ignorado por git); se excluyó de ESLint/Prettier para que `npm run lint` pase en local.
+
+**Límites**
+
+- Las horas de sol y la sombra más cercana solo ven edificios de la **zona cargada** (vista + ~330 m); sombras de edificios más lejanos (sol muy bajo) no cuentan.
+- Edificios de OSM únicamente: sin árboles, toldos ni relieve. Un punto en la calle junto a un patio puede tener alturas de OSM incompletas.
+- Medición geodésica (Turf); la precisión depende del clic.
+- La geolocalización real solo se probó simulada en Chrome headless; en móvil necesita HTTPS (GitHub Pages lo cumple) y permiso del usuario.
+
+**Cómo probar**: http://127.0.0.1:5173/?lat=41.3917&lon=2.1649&z=17.5&date=2026-06-21&time=13:00 → pestaña Análisis → tocar el mapa.
+
+## Siguiente: Fase 4 (idiomas, pulido, publicación)
