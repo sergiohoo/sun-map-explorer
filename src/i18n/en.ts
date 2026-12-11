@@ -4,7 +4,9 @@
     label: 'Search for a place',
     placeholder: 'E.g. Plaza de Armas, Santiago',
     none: 'No results',
-    error: 'Search failed. Check your connection and try again.',
+    errorNetwork: 'Could not reach the search service. Check your connection and try again.',
+    errorServer:
+      'The search service could not handle this query. Try different text or retry later.',
     loading: 'Searching…',
   },
   coords: {

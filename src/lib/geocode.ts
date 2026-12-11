@@ -26,8 +26,27 @@ export function mapPhoton(features: PhotonFeature[]): GeoResult[] {
   })
 }
 
-// Photon only supports these response languages; others fall back to its default.
-const PHOTON_LANGS: Lang[] = ['es', 'en']
+// Photon only accepts these response languages (anything else returns HTTP 400).
+// For es/ar we omit `lang`: the default returns local names, which is what we want.
+const PHOTON_LANGS: readonly string[] = ['en', 'de', 'fr']
+
+export function buildPhotonUrl(query: string, lang: Lang | string): URL {
+  const u = new URL('https://photon.komoot.io/api/')
+  u.searchParams.set('q', query)
+  u.searchParams.set('limit', '6')
+  if (PHOTON_LANGS.includes(lang)) u.searchParams.set('lang', lang)
+  return u
+}
+
+/** `http` = server answered with an error status; `network` = request never completed. */
+export class GeocodeError extends Error {
+  constructor(
+    readonly kind: 'http' | 'network',
+    readonly status?: number,
+  ) {
+    super(kind === 'http' ? `Photon HTTP ${status}` : 'Network error')
+  }
+}
 
 /** Fair-use: callers must debounce (400 ms) and cancel stale requests via `signal`. */
 export async function searchPlaces(
@@ -35,12 +54,14 @@ export async function searchPlaces(
   lang: Lang,
   signal?: AbortSignal,
 ): Promise<GeoResult[]> {
-  const u = new URL('https://photon.komoot.io/api/')
-  u.searchParams.set('q', query)
-  u.searchParams.set('limit', '6')
-  if (PHOTON_LANGS.includes(lang)) u.searchParams.set('lang', lang)
-  const res = await fetch(u, { signal })
-  if (!res.ok) throw new Error(`Photon ${res.status}`)
+  let res: Response
+  try {
+    res = await fetch(buildPhotonUrl(query, lang), { signal })
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new GeocodeError('network')
+  }
+  if (!res.ok) throw new GeocodeError('http', res.status)
   const json = (await res.json()) as { features: PhotonFeature[] }
   return mapPhoton(json.features)
 }

@@ -4,7 +4,9 @@
     label: 'Buscar un lugar',
     placeholder: 'Ej.: Plaza de Armas, Santiago',
     none: 'Sin resultados',
-    error: 'No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.',
+    errorNetwork: 'No se pudo conectar con el buscador. Revisa tu conexión e inténtalo de nuevo.',
+    errorServer:
+      'El buscador no pudo procesar la búsqueda. Prueba con otro texto o inténtalo más tarde.',
     loading: 'Buscando…',
   },
   coords: {
