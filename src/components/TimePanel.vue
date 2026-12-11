@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { STEP_MIN } from '../lib/sun'
 import { formatMinutes } from '../lib/tz'
@@ -7,7 +7,14 @@ import { useAppStore } from '../stores/app'
 import { toMinutes, useSunInfo } from '../composables/useSunInfo'
 import type { ShadowStatus } from '../composables/useShadows'
 
-defineProps<{ status: ShadowStatus; buildings: number; ms: number; cached: boolean }>()
+const props = defineProps<{
+  status: ShadowStatus
+  buildings: number
+  ms: number
+  cached: boolean
+  /** Resolves when shadows for that time are ready (cached), without showing them yet. */
+  ensure: (date: string, time: string) => Promise<void>
+}>()
 
 const { t } = useI18n()
 const store = useAppStore()
@@ -30,18 +37,40 @@ watch(
 )
 
 const playing = ref(false)
-let timer: ReturnType<typeof setInterval> | undefined
+const MIN_FRAME_MS = 300
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+let runId = 0
+
 function stop() {
   playing.value = false
-  clearInterval(timer)
+  runId++
 }
-function toggle() {
-  if (playing.value) return stop()
+
+/**
+ * Shadow-driven playback: the next time is only shown once its shadows are computed, so the
+ * hour in the panel always matches the shadows on the map. Computation of the next frame
+ * overlaps with the dwell time of the current one; frames are at least MIN_FRAME_MS apart.
+ */
+async function play() {
+  const id = ++runId
   playing.value = true
-  timer = setInterval(() => {
-    const next = minutes.value + STEP_MIN
-    minutes.value = next > range.value.max ? range.value.min : next
-  }, 400)
+  let shownAt = 0
+  while (playing.value && id === runId) {
+    const m = minutes.value + STEP_MIN
+    const next = m > range.value.max ? range.value.min : m
+    await props.ensure(store.date, formatMinutes(next))
+    const wait = shownAt + MIN_FRAME_MS - performance.now()
+    if (wait > 0) await sleep(wait)
+    if (!playing.value || id !== runId) return
+    minutes.value = next
+    shownAt = performance.now()
+    await nextTick()
+  }
+}
+
+function toggle() {
+  if (playing.value) stop()
+  else void play()
 }
 onBeforeUnmount(stop)
 

@@ -21,7 +21,7 @@ const { map, ready, centre } = useMap(
   computed(() => t('map.marker')),
 )
 
-const { status, stats } = useShadows(map, ready)
+const { status, stats, ensure } = useShadows(map, ready)
 
 watch(() => store.lang, applyLang, { immediate: true })
 
@@ -52,6 +52,7 @@ function useCentre() {
         :buildings="stats.buildings"
         :ms="stats.ms"
         :cached="stats.cached"
+        :ensure="ensure"
       />
       <SearchBox />
       <CoordsInput />
