@@ -24,7 +24,10 @@ body,
   height: 100%;
   margin: 0;
 }
-.map {
+/* The MapLibre stylesheet is lazy-loaded after this one and sets `.maplibregl-map { position: relative }`,
+   so the extra class keeps the map full-screen regardless of CSS order. */
+.map,
+.map.maplibregl-map {
   position: fixed;
   inset: 0;
 }
@@ -472,4 +475,24 @@ dialog.about h3 {
 }
 dialog.about a {
   color: var(--accent);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.short {
+  display: none;
+}
+.panel h1 {
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .panel h1 {
+    font-size: 0.95rem;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
 }
