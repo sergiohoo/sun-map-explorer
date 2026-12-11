@@ -7,6 +7,7 @@ export interface ShareState {
   lat: number
   lon: number
   zoom: number
+  pitch: number
   date: string
   time: string
   lang: Lang
@@ -31,6 +32,9 @@ export function parseShareState(search: string): Partial<ShareState> {
   }
   const z = Number(p.get('z'))
   if (p.get('z') !== null && Number.isFinite(z) && z >= 0 && z <= 22) out.zoom = z
+  const pitch = Number(p.get('pitch'))
+  if (p.get('pitch') !== null && Number.isFinite(pitch) && pitch >= 0 && pitch <= 85)
+    out.pitch = pitch
   const date = p.get('date')
   if (date && DATE_RE.test(date) && !Number.isNaN(Date.parse(date))) out.date = date
   const time = p.get('time')
@@ -45,6 +49,7 @@ export function serializeShareState(s: ShareState): string {
   p.set('lat', s.lat.toFixed(5))
   p.set('lon', s.lon.toFixed(5))
   p.set('z', s.zoom.toFixed(2))
+  p.set('pitch', String(Math.round(s.pitch)))
   p.set('date', s.date)
   p.set('time', s.time)
   p.set('lang', s.lang)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AboutDialog from './components/AboutDialog.vue'
 import AnalysisPanel from './components/AnalysisPanel.vue'
 import CoordsInput from './components/CoordsInput.vue'
 import PlacePicker from './components/PlacePicker.vue'
@@ -24,11 +25,13 @@ const store = useAppStore()
 const tools = useToolsStore()
 const mapEl = ref<HTMLElement | null>(null)
 const collapsed = ref(false)
+const about = ref<InstanceType<typeof AboutDialog> | null>(null)
+const topDown = computed(() => store.pitch < 5)
 type Tab = 'place' | 'sun' | 'analysis' | 'tools'
 const tab = ref<Tab>('place')
 const tabs: Tab[] = ['place', 'sun', 'analysis', 'tools']
 
-const { map, ready, centre } = useMap(
+const { map, ready, loaded, centre, setPitch } = useMap(
   mapEl,
   computed(() => t('map.marker')),
 )
@@ -65,18 +68,35 @@ function moveTab(e: KeyboardEvent) {
   <div v-if="geoImport.dragging.value" class="drop-overlay" aria-hidden="true">
     {{ t('import.drop') }}
   </div>
+  <div v-if="!loaded" class="loading" role="status">
+    <span class="spinner" aria-hidden="true"></span>{{ t('loading') }}
+  </div>
+  <AboutDialog ref="about" />
   <aside class="panel" :class="{ collapsed }">
     <header>
       <h1>{{ t('app.title') }}</h1>
-      <button
-        type="button"
-        class="icon-btn"
-        :aria-expanded="!collapsed"
-        :aria-label="collapsed ? t('panel.expand') : t('panel.collapse')"
-        @click="collapsed = !collapsed"
-      >
-        {{ collapsed ? '▲' : '▼' }}
-      </button>
+      <div class="head-actions">
+        <button type="button" class="secondary" @click="setPitch(topDown ? 58 : 0)">
+          {{ topDown ? t('view.tilt') : t('view.top') }}
+        </button>
+        <button
+          type="button"
+          class="icon-btn secondary"
+          :aria-label="t('about.open')"
+          @click="about?.open()"
+        >
+          ?
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          :aria-expanded="!collapsed"
+          :aria-label="collapsed ? t('panel.expand') : t('panel.collapse')"
+          @click="collapsed = !collapsed"
+        >
+          {{ collapsed ? '▲' : '▼' }}
+        </button>
+      </div>
     </header>
     <div v-show="!collapsed" class="body">
       <div class="tabs" role="tablist" :aria-label="t('app.title')" @keydown="moveTab">

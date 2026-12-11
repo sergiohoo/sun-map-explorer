@@ -392,3 +392,84 @@ button:disabled {
     0 0 0 2px #15803d,
     0 0 0 8px rgb(21 128 61 / 0.25);
 }
+
+/* ---- phase 4 ---- */
+.head-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.head-actions .secondary {
+  border-color: var(--accent);
+}
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #e8edf2;
+  color: var(--fg);
+  font-weight: 600;
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+dialog.about {
+  width: min(92vw, 640px);
+  max-height: 86vh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--fg);
+  background: #fff;
+}
+dialog.about::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+dialog.about article {
+  padding: 4px 18px 18px;
+  overflow-y: auto;
+  max-height: 86vh;
+  line-height: 1.5;
+}
+dialog.about header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  padding: 8px 0;
+}
+dialog.about h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+dialog.about h3 {
+  font-size: 0.95rem;
+  margin: 16px 0 4px;
+}
+dialog.about a {
+  color: var(--accent);
+}

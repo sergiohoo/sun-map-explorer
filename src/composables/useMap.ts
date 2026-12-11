@@ -3,6 +3,7 @@
 // see, so it is never emitted in production. Import it explicitly and hand over the URL.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
+import { haversine, JUMP_DISTANCE_M, MAX_FLIGHT_MS } from '../lib/distance'
 import { useAppStore } from '../stores/app'
 
 maplibregl.setWorkerUrl(workerUrl)
@@ -14,6 +15,8 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
   const store = useAppStore()
   const map = shallowRef<maplibregl.Map>()
   const ready = shallowRef(false)
+  /** True once the first frame with all visible tiles has been drawn (hides the loading overlay). */
+  const loaded = shallowRef(false)
   let marker: maplibregl.Marker | undefined
   let nav: maplibregl.NavigationControl | undefined
 
@@ -75,7 +78,7 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
       style: STYLE_URL,
       center: [store.lon, store.lat],
       zoom: store.zoom,
-      pitch: 58,
+      pitch: store.pitch,
       maxPitch: 70,
       canvasContextAttributes: { antialias: true },
       attributionControl: { compact: true },
@@ -100,19 +103,26 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
     m.on('moveend', () => {
       // Zoom is part of the shared URL; the place itself only changes on explicit selection.
       store.zoom = m.getZoom()
+      store.pitch = m.getPitch()
     })
+    m.once('idle', () => (loaded.value = true))
   })
 
   watch(
     () => store.flyRequest,
     () => {
       placeMarker()
-      map.value?.flyTo({
-        center: [store.lon, store.lat],
+      const m = map.value
+      if (!m) return
+      const c = m.getCenter()
+      const target = {
+        center: [store.lon, store.lat] as [number, number],
         zoom: Math.max(store.zoom, 15.5),
-        pitch: 58,
-        essential: true,
-      })
+        pitch: store.pitch,
+      }
+      // Far destinations: a flight would stream tiles across half the planet (12 s+); just jump.
+      if (haversine([c.lng, c.lat], target.center) > JUMP_DISTANCE_M) m.jumpTo(target)
+      else m.flyTo({ ...target, maxDuration: MAX_FLIGHT_MS, essential: true })
     },
   )
   watch(() => [store.lat, store.lon], placeMarker)
@@ -123,10 +133,14 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
     map.value?.remove()
   })
 
+  function setPitch(p: number) {
+    map.value?.easeTo({ pitch: p, duration: 500 })
+  }
+
   function centre() {
     const c = map.value?.getCenter()
     return c ? { lat: c.lat, lon: c.lng } : undefined
   }
 
-  return { map, ready, centre }
+  return { map, ready, loaded, centre, setPitch }
 }

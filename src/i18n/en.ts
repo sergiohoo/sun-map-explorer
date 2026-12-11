@@ -117,6 +117,41 @@
       read: 'The file could not be read.',
     },
   },
+  view: { top: 'Top-down view', tilt: '3D view' },
+  loading: 'Loading the map…',
+  about: {
+    open: 'About',
+    close: 'Close',
+    title: 'About Sun & Shade Map Explorer',
+    intro:
+      'A serverless demo with no API keys: it shows 3D buildings, the sun position and the shadows they cast, anywhere in the world.',
+    howTitle: 'How shadows are computed',
+    how: {
+      sun: 'The sun position (azimuth and altitude) comes from SunCalc for the chosen date, the local time of the place (time zone derived from the coordinates) and the picked point.',
+      shadow:
+        'Visible buildings are read from the vector tiles (render_height and render_min_height). Each ground shadow is the outline swept away from the sun by height ÷ tan(altitude), capped at 10 times the height when the sun is low. All shadows are merged into one polygon in a Web Worker.',
+      hours:
+        'Sun hours at a point are sampled every 15 minutes between sunrise and sunset: at each instant a ray is cast towards the sun and checked against every building it crosses below that building’s height. A point on a building is evaluated at its roof height.',
+      data: 'Everything runs in your browser. A GeoJSON you import never leaves your device.',
+    },
+    limitsTitle: 'Limits',
+    limits: {
+      heights:
+        'Heights come from OpenStreetMap: some buildings lack real heights (estimated from levels or a default) and some are missing.',
+      trees: 'Trees, awnings, canopies and other objects are not included.',
+      flat: 'Terrain is assumed flat: relief and mountain shadows are not modelled.',
+      area: 'Only buildings loaded in view plus ~330 m around are used; with a very low sun, shadows from farther buildings may be missing.',
+    },
+    creditsTitle: 'Data and attributions',
+    credits: {
+      osm: 'contributors: building data (ODbL).',
+      ofm: ': style and vector tiles.',
+      photon: ': place search.',
+      libs: 'Software: MapLibre GL JS, SunCalc, Turf.js, Vue, vue-i18n and polygon-clipping.',
+    },
+    mapbox:
+      'The same approach works with Mapbox GL JS v3, which also draws native shadows (it needs a token, so this demo does not use it).',
+  },
   panel: { expand: 'Show panel', collapse: 'Hide panel' },
   lang: { label: 'Language' },
 }

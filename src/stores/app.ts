@@ -4,6 +4,8 @@ import type { Lang, ShareState } from '../lib/urlState'
 import { parseShareState, serializeShareState } from '../lib/urlState'
 import { PLACES } from '../lib/places'
 
+export const DEFAULT_PITCH = 58
+
 function todayISO(): string {
   const d = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -21,6 +23,7 @@ export const useAppStore = defineStore('app', () => {
   const lat = ref(initial.lat ?? def.lat)
   const lon = ref(initial.lon ?? def.lon)
   const zoom = ref(initial.zoom ?? def.zoom)
+  const pitch = ref(initial.pitch ?? DEFAULT_PITCH)
   const date = ref(initial.date ?? todayISO())
   const time = ref(initial.time ?? '12:00')
   const lang = ref<Lang>(initial.lang ?? detectLang())
@@ -31,6 +34,7 @@ export const useAppStore = defineStore('app', () => {
     lat: lat.value,
     lon: lon.value,
     zoom: zoom.value,
+    pitch: pitch.value,
     date: date.value,
     time: time.value,
     lang: lang.value,
@@ -56,5 +60,5 @@ export const useAppStore = defineStore('app', () => {
     { deep: true, immediate: true },
   )
 
-  return { lat, lon, zoom, date, time, lang, flyRequest, shareState, setPlace }
+  return { lat, lon, zoom, pitch, date, time, lang, flyRequest, shareState, setPlace }
 })

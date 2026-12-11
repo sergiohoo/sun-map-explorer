@@ -118,6 +118,41 @@
       read: 'No se pudo leer el archivo.',
     },
   },
+  view: { top: 'Vista cenital', tilt: 'Vista 3D' },
+  loading: 'Cargando el mapa…',
+  about: {
+    open: 'Acerca de',
+    close: 'Cerrar',
+    title: 'Acerca de Sun & Shade Map Explorer',
+    intro:
+      'Demo sin servidor ni claves de API: muestra edificios 3D, la posición del sol y las sombras que proyectan, en cualquier lugar del mundo.',
+    howTitle: 'Cómo se calculan las sombras',
+    how: {
+      sun: 'La posición del sol (azimut y altitud) se calcula con SunCalc para la fecha, la hora local del lugar (zona horaria obtenida de las coordenadas) y el punto elegido.',
+      shadow:
+        'Cada edificio visible se toma de las teselas vectoriales (altura render_height y base render_min_height). Su sombra en el suelo es el contorno barrido en dirección opuesta al sol, una distancia de altura ÷ tan(altitud), con un tope de 10 veces la altura cuando el sol está bajo. Todas las sombras se unen en un solo polígono, en un Web Worker.',
+      hours:
+        'Las horas de sol de un punto se calculan cada 15 minutos entre el amanecer y el atardecer: en cada instante se lanza un rayo hacia el sol y se comprueba si atraviesa algún edificio a una altura menor que la suya. Un punto sobre un edificio se evalúa a la altura de su azotea.',
+      data: 'Todo ocurre en tu navegador. El GeoJSON que importes no sale de tu dispositivo.',
+    },
+    limitsTitle: 'Límites',
+    limits: {
+      heights:
+        'Las alturas vienen de OpenStreetMap: hay edificios sin altura real (se estima por pisos o un valor por defecto) y otros ausentes.',
+      trees: 'No se incluyen árboles, toldos, marquesinas ni otros elementos.',
+      flat: 'El terreno se considera plano: no se modela el relieve ni las sombras de montañas.',
+      area: 'Solo se consideran los edificios cargados en la vista y unos 330 m alrededor; con el sol muy bajo pueden faltar sombras de edificios más lejanos.',
+    },
+    creditsTitle: 'Datos y atribuciones',
+    credits: {
+      osm: 'contribuidores: datos de edificios (ODbL).',
+      ofm: ': estilo y teselas vectoriales.',
+      photon: ': búsqueda de lugares.',
+      libs: 'Software: MapLibre GL JS, SunCalc, Turf.js, Vue, vue-i18n y polygon-clipping.',
+    },
+    mapbox:
+      'El mismo enfoque funciona con Mapbox GL JS v3, que además dibuja sombras nativas (requiere token, por eso esta demo no lo usa).',
+  },
   panel: { expand: 'Mostrar panel', collapse: 'Ocultar panel' },
   lang: { label: 'Idioma' },
 }
