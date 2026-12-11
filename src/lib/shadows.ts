@@ -39,7 +39,10 @@ function buildingShadow(
 ): MultiPolygon {
   const d1 = shadowLength(minHeight, altitude)
   const d2 = shadowLength(height, altitude)
-  const shift = (r: Ring, d: number): Ring => r.map(([x, y]) => [x + dirX * d, y + dirY * d])
+  // Snapping to 1 cm avoids the near-degenerate edges that crash polygon-clipping's sweep line.
+  const snap = (n: number) => Math.round(n * 100) / 100
+  const shift = (r: Ring, d: number): Ring =>
+    r.map(([x, y]) => [snap(x + dirX * d), snap(y + dirY * d)])
   const pieces: Polygon[] = [rings.map((r) => shift(r, d1)) as Polygon]
   if (d2 - d1 > 1e-6) {
     pieces.push(rings.map((r) => shift(r, d2)) as Polygon)
@@ -59,9 +62,22 @@ function buildingShadow(
       }
     }
   }
-  const [first, ...rest] = pieces
-  return polygonClipping.union(first!, ...rest)
+  return safeUnion(pieces)
 }
+
+/**
+ * polygon-clipping can still throw on pathological input. Rather than lose the whole map, fall
+ * back to the un-merged pieces (overlaps only affect opacity, not the footprint).
+ */
+function safeUnion(geoms: (Polygon | MultiPolygon)[]): MultiPolygon {
+  try {
+    const [first, ...rest] = geoms
+    return polygonClipping.union(first!, ...rest)
+  } catch {
+    return geoms.flatMap((g) => (isMulti(g) ? g : [g]))
+  }
+}
+const isMulti = (g: Polygon | MultiPolygon): g is MultiPolygon => Array.isArray(g[0]?.[0]?.[0])
 
 function unionChunked(parts: MultiPolygon[], size = 48): MultiPolygon {
   if (parts.length === 0) return []
@@ -69,8 +85,7 @@ function unionChunked(parts: MultiPolygon[], size = 48): MultiPolygon {
   while (level.length > 1) {
     const next: MultiPolygon[] = []
     for (let i = 0; i < level.length; i += size) {
-      const [a, ...b] = level.slice(i, i + size)
-      next.push(polygonClipping.union(a!, ...b))
+      next.push(safeUnion(level.slice(i, i + size)))
     }
     level = next
   }

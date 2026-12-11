@@ -99,6 +99,7 @@ const fmt = (n: number) => n.toFixed(1)
     <p class="note">{{ t('sun.zone', { tz, offset: offsetLabel }) }}</p>
     <p v-if="status === 'night'" class="notice" role="status">{{ t('shadows.night') }}</p>
     <p v-else-if="status === 'lowzoom'" class="notice" role="status">{{ t('shadows.lowzoom') }}</p>
+    <p v-else-if="status === 'error'" class="notice" role="alert">{{ t('shadows.error') }}</p>
     <p v-else-if="status === 'computing'" class="note" role="status">
       {{ t('shadows.computing') }}
     </p>

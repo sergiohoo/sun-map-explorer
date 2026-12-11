@@ -45,6 +45,7 @@
   shadows: {
     night: 'The sun is below the horizon: there are no shadows at this time.',
     lowzoom: 'Zoom in (14 or more) to compute shadows.',
+    error: 'Shadows could not be computed. Move the map to retry.',
     computing: 'Computing shadows…',
     stats: 'Shadows of {n} buildings ({ms} ms)',
   },

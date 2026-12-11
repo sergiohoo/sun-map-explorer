@@ -5,13 +5,14 @@ import { useAppStore } from '../stores/app'
 import type { ShadowRequest, ShadowResponse } from '../workers/shadow.worker'
 import { useSunInfo } from './useSunInfo'
 
-export type ShadowStatus = 'idle' | 'computing' | 'ready' | 'night' | 'lowzoom'
+export type ShadowStatus = 'idle' | 'computing' | 'ready' | 'night' | 'lowzoom' | 'error'
 
 const SOURCE = 'shadows'
 const LAYER = 'shadows-fill'
 const MIN_ZOOM = 14
-const PAD_DEG = 0.004 // ~450 m: buildings just outside the view still cast shadows into it
-const MAX_BUILDINGS = 4000
+const PAD_DEG = 0.003 // ~330 m: buildings just outside the view still cast shadows into it
+// Fewer buildings on low-core (typically mid-range phone) devices keeps recomputation snappy.
+const MAX_BUILDINGS = (navigator.hardwareConcurrency ?? 8) <= 4 ? 1200 : 2500
 const CACHE_MAX = 300
 
 const empty = { type: 'FeatureCollection', features: [] } as const
@@ -26,6 +27,7 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
   let busy = false
   let pending: ShadowRequest | null = null
   let sceneKey = ''
+  let lastDrawn = ''
   let scene: { buildings: BuildingInput[]; origin: { lat: number; lon: number } } | undefined
   const cache = new globalThis.Map<string, number[][][][]>()
 
@@ -118,12 +120,20 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
       worker = new Worker(new URL('../workers/shadow.worker.ts', import.meta.url), {
         type: 'module',
       })
+      worker.onerror = (ev) => {
+        console.error('shadow worker failed', ev.message)
+        worker?.terminate()
+        worker = undefined
+        busy = false
+        status.value = 'error'
+      }
       worker.onmessage = (e: MessageEvent<ShadowResponse>) => {
         const { id, coordinates, ms } = e.data
         cache.set(id, coordinates)
         if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!)
         busy = false
         if (id === currentKey()) {
+          lastDrawn = id
           draw(coordinates)
           status.value = 'ready'
           stats.value = { buildings: scene?.buildings.length ?? 0, ms, cached: false }
@@ -159,6 +169,11 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     const key = currentKey()
     const hit = cache.get(key)
     if (hit) {
+      if (lastDrawn === key) {
+        status.value = 'ready'
+        return
+      }
+      lastDrawn = key
       draw(hit)
       status.value = 'ready'
       stats.value = { buildings: scene.buildings.length, ms: 0, cached: true }

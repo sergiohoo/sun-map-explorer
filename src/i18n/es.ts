@@ -46,6 +46,7 @@
   shadows: {
     night: 'El sol está bajo el horizonte: no hay sombras a esta hora.',
     lowzoom: 'Acerca el mapa (zoom 14 o más) para calcular las sombras.',
+    error: 'No se pudieron calcular las sombras. Mueve el mapa para reintentar.',
     computing: 'Calculando sombras…',
     stats: 'Sombras de {n} edificios ({ms} ms)',
   },

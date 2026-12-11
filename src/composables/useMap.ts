@@ -81,6 +81,8 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
       attributionControl: { compact: true },
     })
     map.value = m
+    // Handy for manual debugging and the headless smoke test; stripped from production builds.
+    if (import.meta.env.DEV) (window as unknown as { __map: maplibregl.Map }).__map = m
     // The panel sits on the end side on desktop, so keep the controls on the opposite corner.
     const placeNav = () => {
       if (nav) m.removeControl(nav)
