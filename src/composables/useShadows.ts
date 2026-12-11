@@ -17,7 +17,7 @@ const PAD_DEG = 0.003 // ~330 m: buildings just outside the view still cast shad
 const MAX_BUILDINGS = (navigator.hardwareConcurrency ?? 8) <= 4 ? 1200 : 2500
 const CACHE_MAX = 300
 
-const empty = { type: 'FeatureCollection', features: [] } as const
+const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Bounds = [number, number, number, number]
 interface Scene {
