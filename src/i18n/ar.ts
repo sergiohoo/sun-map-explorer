@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   app: { title: 'مستكشف الشمس والظل' },
   search: {
     label: 'ابحث عن مكان',

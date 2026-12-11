@@ -1,4 +1,4 @@
-﻿import type { LatLon } from './coords'
+import type { LatLon } from './coords'
 
 export interface Place extends LatLon {
   id: string

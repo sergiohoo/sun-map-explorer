@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { PLACES } from '../lib/places'
 import { useAppStore } from '../stores/app'

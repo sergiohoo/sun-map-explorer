@@ -1,4 +1,4 @@
-﻿import type { LatLon } from './coords'
+import type { LatLon } from './coords'
 import type { Lang } from './urlState'
 
 export interface GeoResult extends LatLon {

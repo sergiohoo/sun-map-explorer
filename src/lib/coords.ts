@@ -1,4 +1,4 @@
-﻿export interface LatLon {
+export interface LatLon {
   lat: number
   lon: number
 }

@@ -1,4 +1,4 @@
-﻿import { isValidLatLon } from './coords'
+import { isValidLatLon } from './coords'
 
 export type Lang = 'es' | 'en' | 'ar'
 export const LANGS: Lang[] = ['es', 'en', 'ar']

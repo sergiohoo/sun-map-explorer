@@ -1,15 +1,13 @@
-﻿import * as maplibregl from 'maplibre-gl'
-// MapLibre resolves its worker via `new URL(..., import.meta.url)` at runtime, which Vite cannot
-// see, so it is never emitted in production. Import it explicitly and hand over the URL.
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import type * as maplibregl from 'maplibre-gl'
 import { onBeforeUnmount, onMounted, shallowRef, watch, type Ref } from 'vue'
 import { haversine, JUMP_DISTANCE_M, MAX_FLIGHT_MS } from '../lib/distance'
+import { loadMaplibre, ml } from '../lib/maplibre'
 import { useAppStore } from '../stores/app'
-
-maplibregl.setWorkerUrl(workerUrl)
 
 export const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
 const LONG_PRESS_MS = 600
+// Phones and high-DPI screens hide aliasing; skipping MSAA saves a lot of GPU/CPU there.
+const LOW_POWER = window.devicePixelRatio >= 1.5 || matchMedia('(pointer: coarse)').matches
 
 export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<string>) {
   const store = useAppStore()
@@ -26,7 +24,7 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
       const el = document.createElement('div')
       el.className = 'place-marker'
       el.setAttribute('role', 'img')
-      marker = new maplibregl.Marker({ element: el })
+      marker = new (ml().Marker)({ element: el })
     }
     marker.getElement().setAttribute('aria-label', markerLabel.value)
     marker.setLngLat([store.lon, store.lat]).addTo(map.value)
@@ -71,16 +69,20 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
     m.on('contextmenu', (e) => store.setPlace(e.lngLat.lat, e.lngLat.lng, undefined, false))
   }
 
-  onMounted(() => {
+  onMounted(async () => {
     if (!container.value) return
-    const m = new maplibregl.Map({
+    const ML = await loadMaplibre()
+    if (!container.value) return
+    const m = new ML.Map({
       container: container.value,
       style: STYLE_URL,
+      // The style is a fixed, trusted URL; skipping validation saves main-thread time at start-up.
+      validateStyle: false,
       center: [store.lon, store.lat],
       zoom: store.zoom,
       pitch: store.pitch,
       maxPitch: 70,
-      canvasContextAttributes: { antialias: true },
+      canvasContextAttributes: { antialias: !LOW_POWER },
       attributionControl: { compact: true },
     })
     map.value = m
@@ -89,7 +91,7 @@ export function useMap(container: Ref<HTMLElement | null>, markerLabel: Ref<stri
     // The panel sits on the end side on desktop, so keep the controls on the opposite corner.
     const placeNav = () => {
       if (nav) m.removeControl(nav)
-      nav = new maplibregl.NavigationControl({ visualizePitch: true })
+      nav = new ML.NavigationControl({ visualizePitch: true })
       m.addControl(nav, store.lang === 'ar' ? 'top-left' : 'top-right')
     }
     placeNav()

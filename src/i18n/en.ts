@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   app: { title: 'Sun & Shade Map Explorer' },
   search: {
     label: 'Search for a place',

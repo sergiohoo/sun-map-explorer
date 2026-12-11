@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --bg: #ffffff;
   --fg: #1a2530;
   --muted: #4a5866;
@@ -33,7 +33,7 @@ body,
   z-index: 2;
   inset-inline: 0;
   bottom: 0;
-  max-height: 70vh;
+  max-height: 60vh;
   overflow-y: auto;
   background: var(--bg);
   border-top: 1px solid var(--line);

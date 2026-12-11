@@ -1,4 +1,5 @@
-import * as maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
+import { ml } from '../lib/maplibre'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
 import { buildSamples } from '../lib/samples'
 import type { Slot } from '../lib/sunHours'
@@ -225,7 +226,7 @@ export function useAnalysis(
     if (!marker) {
       const el = document.createElement('div')
       el.className = 'point-marker'
-      marker = new maplibregl.Marker({ element: el })
+      marker = new (ml().Marker)({ element: el })
     }
     marker.setLngLat([p.lon, p.lat]).addTo(m)
   }

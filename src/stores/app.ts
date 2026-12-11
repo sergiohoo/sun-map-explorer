@@ -1,4 +1,4 @@
-﻿import { defineStore } from 'pinia'
+import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Lang, ShareState } from '../lib/urlState'
 import { parseShareState, serializeShareState } from '../lib/urlState'

@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { parseShareState, serializeShareState } from './urlState'
 
 describe('share state', () => {

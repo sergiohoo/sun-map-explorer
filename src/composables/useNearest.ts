@@ -1,4 +1,5 @@
-import * as maplibregl from 'maplibre-gl'
+import type * as maplibregl from 'maplibre-gl'
+import { ml } from '../lib/maplibre'
 import { computed, onBeforeUnmount, ref, watch, type Ref, type ShallowRef } from 'vue'
 import { nearestShadow, type NearestShadow } from '../lib/nearest'
 import { useAppStore } from '../stores/app'
@@ -145,7 +146,7 @@ export function useNearest(
       if (!userMarker) {
         const el = document.createElement('div')
         el.className = 'gps-marker'
-        userMarker = new maplibregl.Marker({ element: el })
+        userMarker = new (ml().Marker)({ element: el })
       }
       userMarker.setLngLat([p.lon, p.lat]).addTo(m)
     },
