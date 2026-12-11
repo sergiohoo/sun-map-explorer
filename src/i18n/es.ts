@@ -118,7 +118,7 @@ export default {
       read: 'No se pudo leer el archivo.',
     },
   },
-  view: { top: 'Vista cenital', tilt: 'Vista 3D' },
+  view: { top: 'Vista cenital', tilt: 'Vista 3D', topShort: 'Cenital', tiltShort: '3D' },
   loading: 'Cargando el mapa…',
   about: {
     open: 'Acerca de',

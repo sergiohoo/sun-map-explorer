@@ -114,7 +114,7 @@ export default {
       read: 'تعذّرت قراءة الملف.',
     },
   },
-  view: { top: 'عرض علوي', tilt: 'عرض ثلاثي الأبعاد' },
+  view: { top: 'عرض علوي', tilt: 'عرض ثلاثي الأبعاد', topShort: 'علوي', tiltShort: '3D' },
   loading: 'جارٍ تحميل الخريطة…',
   about: {
     open: 'حول',

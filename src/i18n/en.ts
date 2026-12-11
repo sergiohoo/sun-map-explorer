@@ -117,7 +117,7 @@ export default {
       read: 'The file could not be read.',
     },
   },
-  view: { top: 'Top-down view', tilt: '3D view' },
+  view: { top: 'Top-down view', tilt: '3D view', topShort: 'Top', tiltShort: '3D' },
   loading: 'Loading the map…',
   about: {
     open: 'About',

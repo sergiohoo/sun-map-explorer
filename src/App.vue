@@ -76,8 +76,16 @@ function moveTab(e: KeyboardEvent) {
     <header>
       <h1>{{ t('app.title') }}</h1>
       <div class="head-actions">
-        <button type="button" class="secondary" @click="setPitch(topDown ? 58 : 0)">
-          {{ topDown ? t('view.tilt') : t('view.top') }}
+        <button
+          type="button"
+          class="secondary nowrap"
+          :aria-label="topDown ? t('view.tilt') : t('view.top')"
+          @click="setPitch(topDown ? 58 : 0)"
+        >
+          <span class="long">{{ topDown ? t('view.tilt') : t('view.top') }}</span>
+          <span class="short" aria-hidden="true">{{
+            topDown ? t('view.tiltShort') : t('view.topShort')
+          }}</span>
         </button>
         <button
           type="button"
