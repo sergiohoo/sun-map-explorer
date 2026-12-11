@@ -304,6 +304,16 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     ensureLayer(m)
     applyLight(m)
     m.on('idle', refreshScene)
+    // Don't wait for 'idle' (it also waits for glyphs, sprites and every other layer): as soon as
+    // the building tiles of the view are in, compute. 'idle' still runs and corrects if more arrive.
+    let t: ReturnType<typeof setTimeout> | undefined
+    m.on('sourcedata', (e) => {
+      if (e.sourceId !== 'openmaptiles' || !e.isSourceLoaded) return
+      clearTimeout(t)
+      t = setTimeout(() => {
+        if (!m.isMoving() && m.isSourceLoaded('openmaptiles')) refreshScene()
+      }, 120)
+    })
     refreshScene()
   })
   // A scene belongs to the place it was collected for: if the user picks a place outside it, drop
