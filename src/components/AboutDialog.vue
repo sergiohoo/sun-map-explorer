@@ -4,13 +4,30 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const dlg = ref<HTMLDialogElement | null>(null)
-defineExpose({ open: () => dlg.value?.showModal() })
+let opener: HTMLElement | null = null
+/** Opens the modal and remembers who opened it, so focus returns there when it closes. */
+defineExpose({
+  open: (from?: HTMLElement | null) => {
+    opener = from ?? (document.activeElement as HTMLElement | null)
+    dlg.value?.showModal()
+  },
+})
+function onClose() {
+  opener?.focus()
+  opener = null
+}
 const points = ['sun', 'shadow', 'hours', 'data'] as const
 const limits = ['heights', 'trees', 'flat', 'area'] as const
 </script>
 
 <template>
-  <dialog ref="dlg" class="about" aria-labelledby="about-h" @click.self="dlg?.close()">
+  <dialog
+    ref="dlg"
+    class="about"
+    aria-labelledby="about-h"
+    @click.self="dlg?.close()"
+    @close="onClose"
+  >
     <article>
       <header>
         <h2 id="about-h">{{ t('about.title') }}</h2>

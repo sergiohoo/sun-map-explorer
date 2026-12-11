@@ -91,7 +91,7 @@ function moveTab(e: KeyboardEvent) {
           type="button"
           class="icon-btn secondary"
           :aria-label="t('about.open')"
-          @click="about?.open()"
+          @click="about?.open($event.currentTarget as HTMLElement)"
         >
           ?
         </button>

@@ -479,20 +479,11 @@ dialog.about a {
 .nowrap {
   white-space: nowrap;
 }
-.short {
-  display: none;
-}
 .panel h1 {
   min-width: 0;
+  font-size: 0.95rem;
+  line-height: 1.25;
 }
-@media (max-width: 480px) {
-  .panel h1 {
-    font-size: 0.95rem;
-  }
-  .long {
-    display: none;
-  }
-  .short {
-    display: inline;
-  }
+.long {
+  display: none;
 }
