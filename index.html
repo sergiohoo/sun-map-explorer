@@ -13,9 +13,56 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f5a623'/%3E%3C/svg%3E"
     />
     <title>Sun &amp; Shade Map Explorer</title>
+    <!-- Warm up the map style and tile hosts while the JS bundle downloads. -->
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link
+      rel="preload"
+      as="fetch"
+      href="https://tiles.openfreemap.org/styles/liberty"
+      crossorigin
+    />
+    <link rel="preload" as="fetch" href="https://tiles.openfreemap.org/planet" crossorigin />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, sans-serif;
+        background: #e8edf2;
+        color: #1a2530;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-weight: 600;
+      }
+      .boot-spin {
+        width: 22px;
+        height: 22px;
+        border: 3px solid #c9d2db;
+        border-top-color: #0b5cad;
+        border-radius: 50%;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- Static shell: paints immediately while the JS bundle and MapLibre load. -->
+      <div class="boot" role="status">
+        <span class="boot-spin" aria-hidden="true"></span>
+        <span>Sun &amp; Shade Map Explorer</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
