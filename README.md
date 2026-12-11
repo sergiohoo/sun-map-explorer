@@ -2,9 +2,13 @@
 
 A serverless portfolio demo that shows, for **any place in the world**, 3D buildings, the sun position and the **shadows they cast** at any date and time, plus a set of analysis tools clients of mapping products commonly ask for. No backend, no API keys.
 
-**Live demo:** _coming soon (GitHub Pages: `https://sergiohoo.github.io/sun-map-explorer/`)_
+**Live demo: <https://sergiohoo.github.io/sun-map-explorer/>**
 
-<!-- Screenshots: add docs/screenshot-*.png here once the demo is published. -->
+![Barcelona (Eixample), top-down view with shadows at 09:00 on 21 June](docs/screenshot-shadows.png)
+
+| Sun-hours map (300 × 300 m, 10 m cells)                          | Arabic (RTL) on mobile                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| ![Sun-hours map in Barcelona](docs/screenshot-sun-hours-map.png) | ![Arabic right-to-left interface on a phone](docs/screenshot-arabic-rtl.png) |
 
 ## What it demonstrates
 

@@ -155,3 +155,10 @@ PID 23836: `node …\sun-map-explorer\node_modules\vite\bin\vite.js --port=4000`
 - Performance móvil ≥ 80: si importa para el portafolio, las opciones reales son una portada estática (imagen del mapa) que cargue el mapa interactivo al primer toque, o aligerar el estilo (menos capas). Lo dejé en el backlog; no lo implementé sin tu aprobación.
 - Capturas del README, enlace a la demo, `gh repo create`, push y GitHub Pages: esperan tu autorización explícita.
 - "Desde mi ubicación" sigue sin probarse en un teléfono real.
+
+## Publicación (hecha)
+
+- Repo: https://github.com/sergiohoo/sun-map-explorer (público). Demo: https://sergiohoo.github.io/sun-map-explorer/ (GitHub Pages por Actions, CI y despliegue en verde).
+- Antes de publicar: sin secretos ni `.env`, sin rutas locales ni nombres de clientes, `LICENSE` MIT presente, merge `--no-ff` de `feature/sun-map-demo` en `main`.
+- GitHub rechazó el primer push por privacidad del correo; reescribí el autor/committer de los commits (aún sin publicar) al correo `noreply` de GitHub y configuré ese correo en este repo.
+- Pendiente (tuyo): medir Lighthouse con GPU real; probar "Desde mi ubicación" en un teléfono.
