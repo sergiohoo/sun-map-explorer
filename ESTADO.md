@@ -31,7 +31,7 @@
 
 - NO he hecho prueba en navegador real (solo build/lint/tests); la verificación visual queda para ti o Claude en Chrome.
 - `scripts/check-worker.sh` no corre en este PowerShell (bash=WSL sin distro); la CI sí lo ejecuta. Verificado a mano que el worker sale en `dist/assets`.
-- La carpeta del radar es `demo-radar` (el remoto es `weather-radar-maplibre`); de ahí se copió la base.
+- La base de configuración (CI, Pages, lint) se copió de mi repo público `weather-radar-maplibre`.
 
 ## Correcciones tras tu prueba de la Fase 1 (hechas)
 
