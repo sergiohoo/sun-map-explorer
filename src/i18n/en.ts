@@ -28,6 +28,26 @@
     hint: 'Long-press the map to pick a point.',
     marker: 'Chosen place',
   },
+  time: {
+    title: 'Date and time',
+    date: 'Date',
+    hour: 'Local time',
+    play: 'Play the day',
+    pause: 'Pause',
+  },
+  sun: {
+    azimuth: 'Azimuth',
+    altitude: 'Altitude',
+    sunrise: 'Sunrise',
+    sunset: 'Sunset',
+    zone: 'Local time at the place: {tz} ({offset})',
+  },
+  shadows: {
+    night: 'The sun is below the horizon: there are no shadows at this time.',
+    lowzoom: 'Zoom in (14 or more) to compute shadows.',
+    computing: 'Computing shadows…',
+    stats: 'Shadows of {n} buildings ({ms} ms)',
+  },
   panel: { expand: 'Show panel', collapse: 'Hide panel' },
   lang: { label: 'Language' },
 }

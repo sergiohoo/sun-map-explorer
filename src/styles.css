@@ -174,3 +174,43 @@ button.secondary,
     border-radius: 12px;
   }
 }
+
+.time input[type='date'] {
+  min-width: 0;
+}
+.slider-label {
+  margin-top: 10px;
+}
+.time input[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+.sun-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+}
+.sun-info div {
+  background: #f1f4f7;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.sun-info dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.sun-info dd {
+  margin: 0;
+  font-weight: 700;
+}
+.notice {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #5c3b00;
+  border: 1px solid #c58b00;
+  font-size: 0.9rem;
+}

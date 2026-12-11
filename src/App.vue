@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import CoordsInput from './components/CoordsInput.vue'
 import PlacePicker from './components/PlacePicker.vue'
 import SearchBox from './components/SearchBox.vue'
+import TimePanel from './components/TimePanel.vue'
+import { useShadows } from './composables/useShadows'
 import { useMap } from './composables/useMap'
 import { LANGS } from './lib/urlState'
 import { applyLang } from './i18n'
@@ -14,10 +16,12 @@ const { t } = useI18n()
 const store = useAppStore()
 const mapEl = ref<HTMLElement | null>(null)
 const collapsed = ref(false)
-const { centre } = useMap(
+const { map, ready, centre } = useMap(
   mapEl,
   computed(() => t('map.marker')),
 )
+
+const { status, stats } = useShadows(map, ready)
 
 watch(() => store.lang, applyLang, { immediate: true })
 
@@ -43,6 +47,12 @@ function useCentre() {
       </button>
     </header>
     <div v-show="!collapsed" class="body">
+      <TimePanel
+        :status="status"
+        :buildings="stats.buildings"
+        :ms="stats.ms"
+        :cached="stats.cached"
+      />
       <SearchBox />
       <CoordsInput />
       <PlacePicker />

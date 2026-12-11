@@ -29,6 +29,26 @@
     hint: 'Mantén pulsado en el mapa para elegir un punto.',
     marker: 'Lugar elegido',
   },
+  time: {
+    title: 'Fecha y hora',
+    date: 'Fecha',
+    hour: 'Hora local',
+    play: 'Reproducir el día',
+    pause: 'Pausar',
+  },
+  sun: {
+    azimuth: 'Azimut',
+    altitude: 'Altitud',
+    sunrise: 'Amanecer',
+    sunset: 'Atardecer',
+    zone: 'Hora local del lugar: {tz} ({offset})',
+  },
+  shadows: {
+    night: 'El sol está bajo el horizonte: no hay sombras a esta hora.',
+    lowzoom: 'Acerca el mapa (zoom 14 o más) para calcular las sombras.',
+    computing: 'Calculando sombras…',
+    stats: 'Sombras de {n} edificios ({ms} ms)',
+  },
   panel: { expand: 'Mostrar panel', collapse: 'Ocultar panel' },
   lang: { label: 'Idioma' },
 }
