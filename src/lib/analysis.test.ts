@@ -103,6 +103,27 @@ describe('sun hours', () => {
   })
 })
 
+describe('sunGrid prefilter', () => {
+  it('gives the same hours as the per-point calculation', () => {
+    const bs = [box(0, 0, 10, 10, 20), box(25, 5, 8, 14, 35), box(-20, 30, 12, 6, 12)]
+    const sm: SunSample[] = [20, 40, 70].flatMap((alt, i) =>
+      [100, 190, 280].map((az, j) => ({
+        startMin: (i * 3 + j) * 15,
+        lengthMin: 15,
+        azimuth: az,
+        altitude: alt,
+      })),
+    )
+    const cells = sunGrid(bs, origin, 120, 10, sm)
+    const lb = projectBuildings(bs, origin)
+    for (const c of cells) {
+      const x = c.lon / M
+      const y = c.lat / M
+      expect(c.hours).toBeCloseTo(litMinutes(sunSlots(x, y, lb, sm)) / 60, 6)
+    }
+  })
+})
+
 describe('nearestShadow', () => {
   const sq = [
     [

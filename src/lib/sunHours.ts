@@ -183,13 +183,38 @@ export function sunGrid(
   const bs = projectBuildings(buildings, origin)
   const n = Math.max(1, Math.round(size / cell))
   const kx = M_PER_DEG * Math.cos(origin.lat * RAD)
+  const half = size / 2
+  // Per sample, keep only the buildings whose shadow can reach the grid: a point is shaded by
+  // building b only if it lies in b's footprint shifted by -u * t (u = direction to the sun), so
+  // b's bounding box swept along -u must overlap the grid square.
+  const relevant = samples.map((sm) => {
+    if (sm.altitude <= 0) return null
+    const ux = Math.sin(sm.azimuth * RAD)
+    const uy = Math.cos(sm.azimuth * RAD)
+    return bs.filter((b) => {
+      const d = shadowLength(b.height, sm.altitude)
+      const sx = -ux * d
+      const sy = -uy * d
+      return (
+        Math.max(b.maxX, b.maxX + sx) >= -half &&
+        Math.min(b.minX, b.minX + sx) <= half &&
+        Math.max(b.maxY, b.maxY + sy) >= -half &&
+        Math.min(b.minY, b.minY + sy) <= half
+      )
+    })
+  })
   const out: GridCell[] = []
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const x = (i + 0.5 - n / 2) * cell
       const y = (j + 0.5 - n / 2) * cell
-      const hours = litMinutes(sunSlots(x, y, bs, samples)) / 60
-      out.push({ lon: origin.lon + x / kx, lat: origin.lat + y / M_PER_DEG, hours })
+      const h0 = surfaceHeight(x, y, bs)
+      let lit = 0
+      samples.forEach((sm, k) => {
+        const rel = relevant[k]
+        if (rel && !isShaded(x, y, h0, rel, sm)) lit += sm.lengthMin
+      })
+      out.push({ lon: origin.lon + x / kx, lat: origin.lat + y / M_PER_DEG, hours: lit / 60 })
     }
   }
   return out

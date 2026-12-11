@@ -20,7 +20,7 @@ const CACHE_MAX = 300
 const empty: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 type Bounds = [number, number, number, number]
-interface Scene {
+export interface SceneInfo {
   buildings: BuildingInput[]
   origin: { lat: number; lon: number }
   /** Padded view box the buildings were collected from; shadows are clipped to it. */
@@ -43,7 +43,7 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
   let busy = false
   let pending: ShadowRequest | null = null
   let lastDrawn = ''
-  let scene: Scene | undefined
+  let scene: SceneInfo | undefined
   const cache = new globalThis.Map<string, { coordinates: number[][][][]; ms: number }>()
   const waiters = new globalThis.Map<string, (() => void)[]>()
 
@@ -236,8 +236,6 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     const m = map.value
     if (!m || !ready.value) return
     ensureLayer(m)
-    // A scene only belongs to the place it was collected for; drop it if the place moved away.
-    if (scene && !inside(scene.bounds, store.lat, store.lon)) scene = undefined
     if (m.getZoom() < MIN_ZOOM) {
       status.value = 'lowzoom'
       lastDrawn = ''
@@ -308,6 +306,15 @@ export function useShadows(map: ShallowRef<MlMap | undefined>, ready: Ref<boolea
     m.on('idle', refreshScene)
     refreshScene()
   })
+  // A scene belongs to the place it was collected for: if the user picks a place outside it, drop
+  // it so nothing is computed with the old buildings until the map settles (idle) there. Merely
+  // panning away keeps working: refreshScene() builds a new scene for wherever the view ends up.
+  watch(
+    () => [store.lat, store.lon],
+    () => {
+      if (scene && !inside(scene.bounds, store.lat, store.lon)) scene = undefined
+    },
+  )
   watch(
     () => [store.date, store.time, store.lat, store.lon],
     () => {
